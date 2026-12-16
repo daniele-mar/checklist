@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checklist</title>
+<style>
+  :root { --bg:#eeeeee; --card:#ffffff; --text:#222222; --muted:#6b6b6b; --line:#b5b5b5; --head:#e2e2e2; --zebra:#f6f6f6;
+          --btn:#4a4a4a; --on-c:#333333; --on-nc:#8c8c8c; --on-text:#ffffff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#171717; --card:#222222; --text:#ececec; --muted:#a0a0a0; --line:#4d4d4d; --head:#303030; --zebra:#262626;
+            --btn:#d0d0d0; --on-c:#e6e6e6; --on-nc:#8c8c8c; --on-text:#141414; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width: 860px; margin: 0 auto; padding: 20px 14px 50px; }
+  h1 { font-size: 1.4rem; margin: 0 0 12px; letter-spacing:.02em; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px; margin-bottom:12px; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; }
+  .row > label { flex:1 1 220px; display:flex; flex-direction:column; gap:3px; font-weight:600; font-size:.85rem; }
+  input[type=text], input[type=date], textarea {
+    font: inherit; font-size:.9rem; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--text); width:100%;
+  }
+  textarea { min-height: 90px; resize: vertical; }
+  .tools { display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap; align-items:center; }
+  .tools button { font:inherit; font-size:.8rem; padding:3px 10px; border:1px solid var(--line); background:transparent; color:var(--text); border-radius:6px; cursor:pointer; }
+  .tools span { color:var(--muted); font-size:.8rem; margin-left:auto; }
+
+  /* tabella */
+  .tab { border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+  .tr { display:grid; grid-template-columns: minmax(0,1.5fr) 44px 44px minmax(0,1.6fr); border-top:1px solid var(--line); }
+  .tr:first-child { border-top:none; }
+  .tr > * { padding:5px 8px; border-left:1px solid var(--line); display:flex; align-items:center; }
+  .tr > *:first-child { border-left:none; }
+  .tr.head { background:var(--head); font-weight:700; font-size:.8rem; }
+  .tr.head > .ctr { justify-content:center; }
+  .tr:not(.head):nth-child(even) { background:var(--zebra); }
+  .nome { font-size:.9rem; }
+  .ctr { justify-content:center; padding:4px; }
+  .sc { width:30px; height:30px; padding:0; font:inherit; font-size:.72rem; font-weight:700; border:1.5px solid var(--btn); background:transparent; color:var(--btn); border-radius:6px; cursor:pointer; }
+  .sc.c.on  { background:var(--on-c);  border-color:var(--on-c);  color:var(--on-text); }
+  .sc.nc.on { background:var(--on-nc); border-color:var(--on-nc); color:var(--on-text); }
+  .nota { min-height:34px; height:34px; border:none; background:transparent; padding:3px 0; font-size:.85rem; resize:vertical; border-radius:0; }
+  .nota:focus { outline:none; background:var(--card); }
+
+  .actions { display:flex; gap:10px; flex-wrap:wrap; }
+  .actions button { flex:1 1 200px; font:inherit; font-weight:600; padding:11px 16px; border:2px solid var(--btn); border-radius:8px; cursor:pointer; background:var(--btn); color:var(--on-text); }
+  .actions button.secondary { background:transparent; color:var(--btn); }
+  .hint { color:var(--muted); font-size:.8rem; margin-top:8px; }
+
+  @media (max-width: 620px) {
+    .tr { grid-template-columns: 44px 44px minmax(0,1fr); }
+    .tr > .nome { grid-column: 1 / -1; border-left:none; padding-bottom:2px; }
+    .tr.head > .nome { display:none; }
+    .tr > .ctr:nth-child(2) { border-left:none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Checklist</h1>
+
+  <div class="card">
+    <div class="row">
+      <label>Impianto
+        <input type="text" id="impianto" placeholder="Nome impianto">
+      </label>
+      <label>Data
+        <input type="date" id="data">
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tools">
+      <button type="button" id="allC">Tutto C</button>
+      <button type="button" id="allNone">Azzera scelte</button>
+      <span>C = Conforme &middot; NC = Non conforme</span>
+    </div>
+    <div class="tab" id="tab">
+      <div class="tr head"><div class="nome"></div><div class="ctr">C</div><div class="ctr">NC</div><div>Note</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <label for="note" style="font-weight:600;font-size:.85rem;">Note aggiuntive</label>
+    <textarea id="note" placeholder="Scrivi qui eventuali note..."></textarea>
+  </div>
+
+  <div class="actions">
+    <button type="button" id="btnPdf">Scarica PDF</button>
+    <button type="button" id="btnDoc" class="secondary">Scarica Word</button>
+  </div>
+  <p class="hint">I file scaricati si chiamano come l'impianto seguito dalla data (Impianto_gg_mm_aaaa). Il PDF è in sola lettura (stampabile, non modificabile).</p>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+// ====== MODIFICA QUI LA LISTA DELLE VOCI ======
+const VOCI = [
+  "Capitolato e suoi allegati",
+  "Piano di autocontrollo",
+  "DVR",
+  "Report disinfestazione/derattizzazione",
+  "Ricettario",
+  "Menù su IX settimane",
+  "Menù giornaliero crudo/cotto",
+  "RCQ 02 Registro Lotti",
+  "RCQ 05 Controllo giornaliero temperatura",
+  "RCQ 15 Controllo pasti trasportati (solo terminali)",
+  "RCQ 19 Piano di sanificazione mensile",
+  "RDP 01 Piano uscita pasti (Centro cottura e terminali)",
+  "RCQ 23 Registrazione fine cottura",
+  "RCQ 26 Registro manutenzioni",
+  "Regolamento del personale",
+  "Modulo controllo scadenze",
+  "Moduli IQS vuoti",
+  "DIA/SCIA Sanitaria",
+  "Moduli giornalieri presenze",
+  "Modulo erogazione pasti",
+  "Planimetria esche",
+  "Piano di emergenza ed evacuazione"
+];
+const TITOLO = "Checklist";
+// ===============================================
+
+const $ = id => document.getElementById(id);
+const tab = $("tab");
+const scelte = VOCI.map(() => null);   // null | "C" | "NC"
+const noteVoci = VOCI.map(() => "");
+
+function aggiorna(i) {
+  const r = tab.children[i + 1];
+  r.querySelector(".c").classList.toggle("on", scelte[i] === "C");
+  r.querySelector(".nc").classList.toggle("on", scelte[i] === "NC");
+}
+
+VOCI.forEach((v, i) => {
+  const r = document.createElement("div");
+  r.className = "tr";
+  r.innerHTML = `
+    <div class="nome"></div>
+    <div class="ctr"><button type="button" class="sc c" title="Conforme">C</button></div>
+    <div class="ctr"><button type="button" class="sc nc" title="Non conforme">NC</button></div>
+    <div><textarea class="nota" placeholder="Note"></textarea></div>`;
+  r.querySelector(".nome").textContent = v;
+  r.querySelector(".c").onclick  = () => { scelte[i] = scelte[i] === "C"  ? null : "C";  aggiorna(i); };
+  r.querySelector(".nc").onclick = () => { scelte[i] = scelte[i] === "NC" ? null : "NC"; aggiorna(i); };
+  r.querySelector(".nota").oninput = e => { noteVoci[i] = e.target.value; };
+  tab.append(r);
+});
+
+$("allC").onclick = () => VOCI.forEach((_, i) => { scelte[i] = "C"; aggiorna(i); });
+$("allNone").onclick = () => VOCI.forEach((_, i) => { scelte[i] = null; aggiorna(i); });
+$("data").valueAsDate = new Date();
+
+const dataIt = () => {
+  const v = $("data").value;
+  if (!v) return "";
+  const [y, m, d] = v.split("-");
+  return `${d}/${m}/${y}`;
+};
+
+// Nome file: <Impianto>_gg_mm_aaaa
+const nomeFile = ext => {
+  const n = ($("impianto").value || "Impianto").replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g, " ").trim() || "Impianto";
+  const v = $("data").value;                                  // aaaa-mm-gg
+  const d = v ? "_" + v.split("-").reverse().join("_") : "";  // _gg_mm_aaaa
+  return `${n}${d}.${ext}`;
+};
+
+// ---------- PDF non modificabile (tabella con celle, toni di grigio) ----------
+$("btnPdf").onclick = () => {
+  const { jsPDF } = window.jspdf;
+  // permessi: solo stampa e copia, niente modifica / annotazioni / compilazione
+  const doc = new jsPDF({
+    unit: "mm", format: "a4",
+    encryption: { userPermissions: ["print", "copy"] }
+  });
+
+  const L = 15, R = 195, BOTTOM = 284;
+  const W0 = 73, WC = 12, WNC = 12;                 // colonne: voce | C | NC | note (resto)
+  const X0 = L, XC = L + W0, XNC = XC + WC, XN = XNC + WNC, WN = R - XN;
+  const RIGA = 10.5, HEAD_H = 6.5, FS = 9.5, FS_NOTE = 8.5;
+  const TEXT = [40, 40, 40], LINE = [120, 120, 120], HEAD = [222, 222, 222], ZEBRA = [246, 246, 246];
+  const lineH = FS * 0.3528 * 1.15;
+  const lineN = FS_NOTE * 0.3528 * 1.2;
+
+  doc.setDrawColor(...LINE); doc.setLineWidth(0.25);
+  let y = 20;
+
+  doc.setTextColor(...TEXT);
+  doc.setFont("helvetica", "bold"); doc.setFontSize(17);
+  doc.text(TITOLO, L, y);
+  y += 7;
+
+  // riga Impianto + Data (testo fisso)
+  doc.setFontSize(11);
+  doc.text("Impianto:", L, y + 5.2);
+  doc.text("Data:", 143, y + 5.2);
+  doc.setFont("helvetica", "normal");
+  doc.text(doc.splitTextToSize($("impianto").value, 96)[0] || "", L + 24, y + 5.2);
+  doc.text(dataIt(), 156, y + 5.2);
+  doc.line(L + 22, y + 7.8, L + 120, y + 7.8);
+  doc.line(155, y + 7.8, R, y + 7.8);
+  y += 14;
+
+  const intestazione = () => {
+    doc.setFillColor(...HEAD);
+    [[X0, W0], [XC, WC], [XNC, WNC], [XN, WN]].forEach(([x, w]) => doc.rect(x, y, w, HEAD_H, "FD"));
+    doc.setFont("helvetica", "bold"); doc.setFontSize(9.5); doc.setTextColor(...TEXT);
+    doc.text("C",  XC  + WC  / 2, y + 4.5, { align: "center" });
+    doc.text("NC", XNC + WNC / 2, y + 4.5, { align: "center" });
+    doc.text("Note", XN + 2, y + 4.5);
+    y += HEAD_H;
+  };
+  intestazione();
+
+  // casella con eventuale croce
+  const casella = (x, top, h, spuntata) => {
+    const b = 5, bx = x + (WC - b) / 2, by = top + (h - b) / 2;
+    doc.setDrawColor(...TEXT); doc.setLineWidth(0.3);
+    doc.rect(bx, by, b, b);
+    if (spuntata) {
+      doc.setLineWidth(0.6);
+      doc.line(bx + 0.9, by + 0.9, bx + b - 0.9, by + b - 0.9);
+      doc.line(bx + b - 0.9, by + 0.9, bx + 0.9, by + b - 0.9);
+    }
+    doc.setDrawColor(...LINE); doc.setLineWidth(0.25);
+  };
+
+  VOCI.forEach((v, i) => {
+    // note della voce: la riga cresce se servono più righe (nulla va perso)
+    doc.setFont("helvetica", "normal"); doc.setFontSize(FS_NOTE);
+    const noteRighe = noteVoci[i].trim() ? doc.splitTextToSize(noteVoci[i].trim(), WN - 4) : [];
+    const h = Math.max(RIGA, noteRighe.length * lineN + 3.5);
+
+    if (y + h > BOTTOM) { doc.addPage(); y = 18; intestazione(); }
+    const top = y;
+
+    // celle (zebra leggera)
+    doc.setFillColor(...(i % 2 ? ZEBRA : [255, 255, 255]));
+    [[X0, W0], [XC, WC], [XNC, WNC], [XN, WN]].forEach(([x, w]) => doc.rect(x, top, w, h, "FD"));
+
+    // voce (max 2 righe, centrata in verticale)
+    doc.setFont("helvetica", "normal"); doc.setFontSize(FS); doc.setTextColor(...TEXT);
+    const righe = doc.splitTextToSize(v, W0 - 4).slice(0, 2);
+    const blocco = righe.length * lineH;
+    doc.text(righe, X0 + 2, top + (h - blocco) / 2 + 2.9, { lineHeightFactor: 1.15 });
+
+    casella(XC,  top, h, scelte[i] === "C");
+    casella(XNC, top, h, scelte[i] === "NC");
+
+    // note
+    if (noteRighe.length) {
+      doc.setFontSize(FS_NOTE);
+      const bl = noteRighe.length * lineN;
+      doc.text(noteRighe, XN + 2, top + (h - bl) / 2 + 2.6, { lineHeightFactor: 1.2 });
+    }
+    y += h;
+  });
+
+  // Note aggiuntive (riquadro con intestazione grigia)
+  y += 5;
+  const testoNote = $("note").value.trim();
+  doc.setFont("helvetica", "normal"); doc.setFontSize(9.5);
+  let righeNote = testoNote ? doc.splitTextToSize(testoNote, R - L - 4) : [];
+  const lh = 9.5 * 0.3528 * 1.25;
+  if (y + HEAD_H + 30 > BOTTOM) { doc.addPage(); y = 18; }
+  const maxRighe = Math.floor((BOTTOM - y - HEAD_H - 5) / lh);
+  righeNote = righeNote.slice(0, Math.max(maxRighe, 1));
+  const hBox = Math.max(30, righeNote.length * lh + 5);
+
+  doc.setFillColor(...HEAD);
+  doc.rect(L, y, R - L, HEAD_H, "FD");
+  doc.setFont("helvetica", "bold"); doc.setTextColor(...TEXT);
+  doc.text("Note aggiuntive", L + 2, y + 4.5);
+  y += HEAD_H;
+  doc.setFillColor(255, 255, 255);
+  doc.rect(L, y, R - L, hBox, "FD");
+  doc.setFont("helvetica", "normal");
+  if (righeNote.length) doc.text(righeNote, L + 2, y + 5, { lineHeightFactor: 1.25 });
+
+  doc.save(nomeFile("pdf"));
+};
+
+// ---------- Word (.doc compatibile con Word / LibreOffice), toni di grigio ----------
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+$("btnDoc").onclick = () => {
+  const box = on => on ? "&#9746;" : "&#9744;";
+  const bd = "border:1px solid #7f7f7f;";
+  const cell = `${bd}padding:2pt 5pt;font-size:10pt;color:#282828;vertical-align:middle;`;   // 10pt (era 9)
+  const head = `${bd}padding:2pt 5pt;font-size:10pt;color:#282828;background:#dedede;font-weight:bold;`;
+  const righe = VOCI.map((v, i) => `
+    <tr style="height:22pt">
+      <td style="${cell}width:40%;background:${i % 2 ? "#f6f6f6" : "#ffffff"}">${esc(v)}</td>
+      <td style="${cell}width:6%;text-align:center;font-size:13pt;background:${i % 2 ? "#f6f6f6" : "#ffffff"}">${box(scelte[i] === "C")}</td>
+      <td style="${cell}width:6%;text-align:center;font-size:13pt;background:${i % 2 ? "#f6f6f6" : "#ffffff"}">${box(scelte[i] === "NC")}</td>
+      <td style="${cell}background:${i % 2 ? "#f6f6f6" : "#ffffff"}">${esc(noteVoci[i]).replace(/\n/g, "<br>")}</td>
+    </tr>`).join("");
+  const note = esc($("note").value).replace(/\n/g, "<br>");
+
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>${TITOLO}</title>
+<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View></w:WordDocument></xml><![endif]-->
+<style>@page{size:21cm 29.7cm;margin:1.5cm} body{font-family:Calibri,Arial,sans-serif;color:#282828}</style></head>
+<body>
+<h1 style="font-size:17pt;margin:0 0 8pt">${TITOLO}</h1>
+<table style="width:100%;border-collapse:collapse;margin-bottom:8pt"><tr>
+<td style="width:62%;font-size:11pt;border-bottom:1px solid #7f7f7f;padding:2pt 0"><b>Impianto:</b> ${esc($("impianto").value)}</td>
+<td style="width:3%"></td>
+<td style="font-size:11pt;border-bottom:1px solid #7f7f7f;padding:2pt 0"><b>Data:</b> ${esc(dataIt())}</td>
+</tr></table>
+<table style="width:100%;border-collapse:collapse">
+<tr>
+  <td style="${head}width:40%">&nbsp;</td>
+  <td style="${head}width:6%;text-align:center">C</td>
+  <td style="${head}width:6%;text-align:center">NC</td>
+  <td style="${head}">Note</td>
+</tr>
+${righe}
+</table>
+<table style="width:100%;border-collapse:collapse;margin-top:12pt">
+<tr><td style="${head}">Note aggiuntive</td></tr>
+<tr><td style="${bd}height:75pt;vertical-align:top;padding:4pt 5pt;font-size:10pt">${note}</td></tr>
+</table>
+</body></html>`;
+
+  const blob = new Blob(["\ufeff", html], { type: "application/msword" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = nomeFile("doc");
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+</script>
+</body>
+</html>
